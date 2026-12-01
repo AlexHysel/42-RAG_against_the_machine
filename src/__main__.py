@@ -39,7 +39,7 @@ def index(
 
     # === CHUNKING ===
 
-    chunker = Chunker(delimiter_config=delimiter_config, chunk_size=2000, overlap_size=200)
+    chunker = Chunker(delimiter_config=delimiter_config, chunk_size=max_chunk_size, overlap_size=200)
 
     start = time.perf_counter()    
     print("\nCHUNKING...")
