@@ -3,6 +3,7 @@ from pathlib import Path
 import fire
 import pickle
 import time
+import uuid
 
 from rank_bm25 import BM25Okapi
 from tqdm import tqdm
@@ -48,16 +49,22 @@ def index(
 
     # === CHUNKING ===
 
-    chunker = Chunker(delimiter_config=delimiter_config, chunk_size=max_chunk_size, overlap_size=200)
+    if max_chunk_size < 1:
+        raise ValueError("max_chunk_size must be greater than 0")
 
-    start = time.perf_counter()    
+    overlap_size = min(200, max_chunk_size // 10)
+    chunker = Chunker(
+        delimiter_config=delimiter_config,
+        chunk_size=max_chunk_size,
+        overlap_size=overlap_size,
+    )
+
+    start = time.perf_counter()
     print("\nCHUNKING...")
 
-    chunks = [
-        chunk
-        for file in files
-        for chunk in chunker.ChunkFile(file)
-    ]
+    chunks: list[Chunk] = []
+    for file in tqdm(files, desc="Chunking files"):
+        chunks.extend(chunker.ChunkFile(file))
 
     end = time.perf_counter()
     lengths = [len(chunk.content) for chunk in chunks]
@@ -72,7 +79,10 @@ def index(
     print("\nTOKENIZATION...")
 
     tokenizer = Tokenizer()
-    chunksTokens = [tokenizer.tokenize(c.content) for c in chunks]
+    chunksTokens = [
+        tokenizer.tokenize(chunk.content)
+        for chunk in tqdm(chunks, desc="Tokenizing chunks")
+    ]
 
     end = time.perf_counter()
     print(f"Chunks Tokenized ({end - start:.4f} sec.)")
@@ -105,24 +115,52 @@ def index(
     print(f"Index file saved to: {index_path} ({end - start:.4f} sec.)")
 
 
-def search(query: str, k: int = 5):
-    """Search for the most relevant chunks."""
+def search(query: str, k: int = 5, index_path: str = "data/processed/index.pkl"):
+    """Search for the most relevant chunks and print their source locations."""
+    if not query.strip():
+        print("Query must not be empty")
+        return
 
-    with open("data/processed/index.pkl", "rb") as index_file:
-        index = pickle.load(index_file)
+    if k < 0:
+        print("k must be greater than or equal to 0")
+        return
+
+    index_file = Path(index_path)
+    if not index_file.is_file():
+        print(f"Index file does not exist: {index_file}. Run 'index' first.")
+        return
+
+    try:
+        with index_file.open("rb") as file:
+            index = pickle.load(file)
+    except (OSError, pickle.UnpicklingError) as error:
+        print(f"Could not load index: {error}")
+        return
 
     bm25 = index["bm25"]
     chunks = index["chunks"]
 
-    retriever = Retriever(bm25, chunks)
-    relevant_chunks = retriever.get_relevant_chunks(query, k)
+    relevant_chunks = (
+        Retriever(bm25, chunks).get_relevant_chunks(query, k)
+        if k > 0
+        else []
+    )
 
-    for chunk in relevant_chunks:
-        print("\n<====================================================>")
-        #print(f"Score: {scores[i]}")
-        print(f"File: {chunk.file_path}: [{chunk.start}..{chunk.end}]")
-        print("\n<====== Content =====>\n")
-        print(f"{chunk.content}")
+    retrieved_sources = [
+        MinimalSource(
+            file_path=str(chunk.file_path),
+            first_character_index=chunk.start,
+            last_character_index=chunk.end,
+        )
+        for chunk in relevant_chunks
+    ]
+
+    result = MinimalSearchResults(
+        question_id=str(uuid.uuid4()),
+        question=query,
+        retrieved_sources=retrieved_sources,
+    )
+    print(json.dumps(result.model_dump(), ensure_ascii=False, indent=2))
 
 
 def search_dataset(
