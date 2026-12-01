@@ -269,9 +269,90 @@ def evaluate(
     student_search_results_path: str,
     dataset_path: str,
 ):
-    """Evaluate retrieval quality using Recall@k."""
-    # TODO
-    pass
+    """Evaluate retrieval Recall using local ground-truth data."""
+    student_file = Path(student_search_results_path)
+    ground_truth_file = Path(dataset_path)
+
+    if not student_file.is_file():
+        print(f"Student search-results file does not exist: {student_file}")
+        return
+
+    if not ground_truth_file.is_file():
+        print(f"Ground-truth dataset does not exist: {ground_truth_file}")
+        return
+
+    try:
+        with student_file.open("r", encoding="utf-8") as file:
+            student = StudentSearchResults.model_validate(json.load(file))
+        with ground_truth_file.open("r", encoding="utf-8") as file:
+            ground_truth = RagDataset.model_validate(json.load(file))
+    except (json.JSONDecodeError, OSError, ValueError) as error:
+        print(f"Could not read evaluation data: {error}")
+        return
+
+    ground_truth_by_id = {
+        question.question_id: question
+        for question in ground_truth.rag_questions
+        if hasattr(question, "sources")
+    }
+
+    k_values = {1, 3, 5, 10}
+    if student.k > 0:
+        k_values.add(student.k)
+
+    recalls: dict[int, float] = {}
+
+    for k in sorted(k_values):
+        found_sources = 0
+        total_sources = 0
+
+        for result in student.search_results:
+            ground_truth_question = ground_truth_by_id.get(result.question_id)
+            if ground_truth_question is None:
+                continue
+
+            expected_sources = ground_truth_question.sources
+            retrieved_sources = result.retrieved_sources[:k]
+            total_sources += len(expected_sources)
+
+            for expected in expected_sources:
+                for retrieved in retrieved_sources:
+                    if expected.file_path != retrieved.file_path:
+                        continue
+
+                    overlap_start = max(
+                        expected.first_character_index,
+                        retrieved.first_character_index,
+                    )
+                    overlap_end = min(
+                        expected.last_character_index,
+                        retrieved.last_character_index,
+                    )
+                    overlap = max(0, overlap_end - overlap_start)
+
+                    expected_length = (
+                        expected.last_character_index
+                        - expected.first_character_index
+                    )
+                    retrieved_length = (
+                        retrieved.last_character_index
+                        - retrieved.first_character_index
+                    )
+                    union_length = expected_length + retrieved_length - overlap
+                    iou = overlap / union_length if union_length > 0 else 0.0
+
+                    if iou >= 0.05:
+                        found_sources += 1
+                        break
+
+        recalls[k] = found_sources / total_sources if total_sources else 0.0
+
+    print("Recall results:")
+    for k in sorted(recalls):
+        recall = recalls[k]
+        print(f"Recall@{k}: {recall:.3f} ({recall * 100:.1f}%)")
+
+    return recalls
 
 
 if __name__ == "__main__":
