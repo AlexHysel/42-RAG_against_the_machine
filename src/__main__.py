@@ -92,7 +92,8 @@ def index(
         }, f)
 
     end = time.perf_counter()
-    print("Index file saved to:" / output_directory / f"/index.pkl ({end - start:.4f} sec.)")
+    index_path = output_directory / "index.pkl"
+    print(f"Index file saved to: {index_path} ({end - start:.4f} sec.)")
 
 
 def search(query: str, k: int = 5):
