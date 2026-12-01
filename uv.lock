@@ -16,6 +16,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pytest" },
     { name = "rank-bm25" },
+    { name = "tqdm" },
 ]
 
 [package.dev-dependencies]
@@ -31,6 +32,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.14.3" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "rank-bm25", specifier = ">=0.2.2" },
+    { name = "tqdm", specifier = ">=4.67.1" },
 ]
 
 [package.metadata.requires-dev]

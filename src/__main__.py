@@ -1,14 +1,23 @@
+import json
 from pathlib import Path
 import fire
 import pickle
 import time
+
 from rank_bm25 import BM25Okapi
+from tqdm import tqdm
 
 from .chunker import Chunker
 from .chunk import Chunk
 from .delimiter_config import DelimiterConfig
 from .tokenizer import Tokenizer
 from .retriever import Retriever
+from .models import (
+    MinimalSearchResults,
+    MinimalSource,
+    RagDataset,
+    StudentSearchResults,
+)
 
 
 def get_all_files(directory: Path, delimiter_config: DelimiterConfig) -> list[Path]:
@@ -120,10 +129,87 @@ def search_dataset(
     dataset_path: str,
     k: int = 10,
     save_directory: str = "data/output/search_results",
+    index_path: str = "data/processed/index.pkl",
 ):
-    """Search for all questions in a dataset."""
-    # TODO
-    pass
+    """Search every question in a RAG dataset and save the sources."""
+    dataset_file = Path(dataset_path)
+    output_directory = Path(save_directory)
+
+    if k < 0:
+        print("k must be greater than or equal to 0")
+        return
+
+    if not dataset_file.is_file():
+        print(f"Dataset file does not exist: {dataset_file}")
+        return
+
+    index_file = Path(index_path)
+    if not index_file.is_file():
+        print(f"Index file does not exist: {index_file}. Run 'index' first.")
+        return
+
+    try:
+        with dataset_file.open("r", encoding="utf-8") as file:
+            dataset = RagDataset.model_validate(json.load(file))
+    except json.JSONDecodeError:
+        print(f"Malformed JSON dataset: {dataset_file}")
+        return
+    except (OSError, ValueError) as error:
+        print(f"Could not read dataset: {error}")
+        return
+
+    try:
+        with index_file.open("rb") as file:
+            index = pickle.load(file)
+    except (OSError, pickle.UnpicklingError) as error:
+        print(f"Could not load index: {error}")
+        return
+
+    bm25 = index["bm25"]
+    chunks = index["chunks"]
+    retriever = Retriever(bm25, chunks)
+
+    search_results: list[MinimalSearchResults] = []
+
+    for rag_question in tqdm(dataset.rag_questions, desc="Searching dataset"):
+        question = rag_question.question
+        question_id = rag_question.question_id
+
+        if k == 0:
+            relevant_chunks: list[Chunk] = []
+        elif not question.strip():
+            relevant_chunks = []
+        else:
+            relevant_chunks = retriever.get_relevant_chunks(question, k)
+
+        retrieved_sources = [
+            MinimalSource(
+                file_path=str(chunk.file_path),
+                first_character_index=chunk.start,
+                last_character_index=chunk.end,
+            )
+            for chunk in relevant_chunks
+        ]
+
+        search_results.append(MinimalSearchResults(
+            question_id=question_id,
+            question=question,
+            retrieved_sources=retrieved_sources,
+        ))
+
+    result = StudentSearchResults(search_results=search_results, k=k)
+
+    output_directory.mkdir(parents=True, exist_ok=True)
+    output_file = output_directory / dataset_file.name
+
+    try:
+        with output_file.open("w", encoding="utf-8") as file:
+            json.dump(result.model_dump(), file, ensure_ascii=False, indent=2)
+    except OSError as error:
+        print(f"Could not save search results: {error}")
+        return
+
+    print(f"Saved student_search_results to {output_file}")
 
 
 def answer(query: str, k: int = 10):
