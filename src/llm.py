@@ -1,44 +1,71 @@
-from transformers import AutoModelForCausalLM, AutoTokenizer
-import torch
+import ollama
 
-from .models import UnansweredQuestion, AnsweredQuestion, MinimalSource
+from .chunk import Chunk
+from .models import AnsweredQuestion, MinimalSource, UnansweredQuestion
 
 
 class LLM:
-    def __init__(self, model_path: str):
-        self._tokenzier = AutoTokenizer.from_pretrained(model_path)
-        self._model = AutoModelForCausalLM.from_pretrained(model_path,
-                                                           dtype="auto",
-                                                           device_map="auto")
+    """Generate grounded answers using a local Ollama model."""
 
-    def answer(self,
-               question: UnansweredQuestion,
-               sources: list[MinimalSource]
-              ) -> AnsweredQuestion:
-        msg = [
-            {"role": "user", "content": question.question},
+    def __init__(
+        self,
+        model_path: str = "qwen3:0.6b",
+    ):
+        self._model_path = model_path
+
+    def answer(
+        self,
+        question: UnansweredQuestion,
+        chunks: list[Chunk],
+    ) -> AnsweredQuestion:
+        """Generate an answer from the retrieved chunks."""
+        context = "\n\n".join(
+            f"Source: {chunk.file_path}\n"
+            f"Characters: {chunk.start}-{chunk.end}\n"
+            f"Content:\n{chunk.content}"
+            for chunk in chunks
+        )
+
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "State only facts explicitly present in Sources. "
+                    "Do not use general knowledge, prior knowledge, or model knowledge. "
+                    "If Sources do not explicitly answer the question, output exactly: "
+                    "The provided sources do not contain enough information." 
+                    "Include source file and character range for every factual claim."
+                ),
+            },
+            {
+                "role": "user",
+                "content": f"Question: {question.question}\n\nSources:\n{context}",
+            },
         ]
-        text = self._tokenizer.apply_chat_template(msg,
-                                                   tokenize=False,
-                                                   add_generation_prompt=True)
-        model_inputs = self._tokenizer(
-            [text], return_tensors="pt"
-            ).to(self._model.device)
 
-        with torch.inference_mode():
-            generated_ids = self._model.generate(**model_inputs,
-                                                 max_new_tokens=512)
+        response = ollama.chat(
+            model=self._model_path,
+            messages=messages,
+            think=False,
+            options={
+                "temperature": 0.4,
+                "top_p": 0.9,
+            },
+        )
 
-        new_tokens = [
-            output_ids[len(input_ids):]
-            for input_ids, output_ids in zip(model_inputs.input_ids,
-                                             generated_ids)
+        answer = response.message.content.strip()
+        sources = [
+            MinimalSource(
+                file_path=str(chunk.file_path),
+                first_character_index=chunk.start,
+                last_character_index=chunk.end,
+            )
+            for chunk in chunks
         ]
 
-        answer = self._tokenizer.batch_decode(new_tokens,
-                                                skip_special_tokens=True)[0]
-
-        return AnsweredQuestion(question_id = question.question_id,
-                                question = question.question,
-                                sources = sources,
-                                answer = answer)
+        return AnsweredQuestion(
+            question_id=question.question_id,
+            question=question.question,
+            sources=sources,
+            answer=answer,
+        )

@@ -8,6 +8,7 @@ import uuid
 from rank_bm25 import BM25Okapi
 from tqdm import tqdm
 
+from .llm import LLM
 from .chunker import Chunker
 from .chunk import Chunk
 from .delimiter_config import DelimiterConfig
@@ -15,6 +16,8 @@ from .tokenizer import Tokenizer
 from .retriever import Retriever
 from .models import (
     MinimalSearchResults,
+    UnansweredQuestion,
+    AnsweredQuestion,
     MinimalSource,
     RagDataset,
     StudentSearchResults,
@@ -27,6 +30,50 @@ def get_all_files(directory: Path, delimiter_config: DelimiterConfig) -> list[Pa
         path
         for path in directory.rglob("*")
         if path.is_file() and delimiter_config.supports(path)
+    ]
+
+
+def load_index(
+    index_path: str = "data/processed/index.pkl",
+) -> tuple[Retriever, list[Chunk]]:
+    """Load a saved BM25 index and create a retriever."""
+    index_file = Path(index_path)
+    if not index_file.is_file():
+        raise FileNotFoundError(
+            f"Index file does not exist: {index_file}. Run 'index' first."
+        )
+
+    try:
+        with index_file.open("rb") as file:
+            index = pickle.load(file)
+    except pickle.UnpicklingError as error:
+        raise ValueError(f"Could not load index: {error}") from error
+
+    bm25 = index["bm25"]
+    chunks = index["chunks"]
+    return Retriever(bm25, chunks), chunks
+
+
+def search_chunks(
+    retriever: Retriever,
+    question: str,
+    k: int,
+) -> list[Chunk]:
+    """Return relevant chunks for a query; empty inputs produce no sources."""
+    if k <= 0 or not question.strip():
+        return []
+    return retriever.get_relevant_chunks(question, k)
+
+
+def chunks_to_sources(chunks: list[Chunk]) -> list[MinimalSource]:
+    """Convert internal chunks into public MinimalSource locations."""
+    return [
+        MinimalSource(
+            file_path=str(chunk.file_path),
+            first_character_index=chunk.start,
+            last_character_index=chunk.end,
+        )
+        for chunk in chunks
     ]
 
 
@@ -131,29 +178,13 @@ def search(query: str, k: int = 5, index_path: str = "data/processed/index.pkl")
         return
 
     try:
-        with index_file.open("rb") as file:
-            index = pickle.load(file)
-    except (OSError, pickle.UnpicklingError) as error:
-        print(f"Could not load index: {error}")
+        retriever, _ = load_index(index_path)
+    except (FileNotFoundError, OSError, ValueError) as error:
+        print(error)
         return
 
-    bm25 = index["bm25"]
-    chunks = index["chunks"]
-
-    relevant_chunks = (
-        Retriever(bm25, chunks).get_relevant_chunks(query, k)
-        if k > 0
-        else []
-    )
-
-    retrieved_sources = [
-        MinimalSource(
-            file_path=str(chunk.file_path),
-            first_character_index=chunk.start,
-            last_character_index=chunk.end,
-        )
-        for chunk in relevant_chunks
-    ]
+    relevant_chunks = search_chunks(retriever, query, k)
+    retrieved_sources = chunks_to_sources(relevant_chunks)
 
     result = MinimalSearchResults(
         question_id=str(uuid.uuid4()),
@@ -181,11 +212,6 @@ def search_dataset(
         print(f"Dataset file does not exist: {dataset_file}")
         return
 
-    index_file = Path(index_path)
-    if not index_file.is_file():
-        print(f"Index file does not exist: {index_file}. Run 'index' first.")
-        return
-
     try:
         with dataset_file.open("r", encoding="utf-8") as file:
             dataset = RagDataset.model_validate(json.load(file))
@@ -197,41 +223,20 @@ def search_dataset(
         return
 
     try:
-        with index_file.open("rb") as file:
-            index = pickle.load(file)
-    except (OSError, pickle.UnpicklingError) as error:
-        print(f"Could not load index: {error}")
+        retriever, _ = load_index(index_path)
+    except (FileNotFoundError, OSError, ValueError) as error:
+        print(error)
         return
-
-    bm25 = index["bm25"]
-    chunks = index["chunks"]
-    retriever = Retriever(bm25, chunks)
 
     search_results: list[MinimalSearchResults] = []
 
     for rag_question in tqdm(dataset.rag_questions, desc="Searching dataset"):
-        question = rag_question.question
-        question_id = rag_question.question_id
-
-        if k == 0:
-            relevant_chunks: list[Chunk] = []
-        elif not question.strip():
-            relevant_chunks = []
-        else:
-            relevant_chunks = retriever.get_relevant_chunks(question, k)
-
-        retrieved_sources = [
-            MinimalSource(
-                file_path=str(chunk.file_path),
-                first_character_index=chunk.start,
-                last_character_index=chunk.end,
-            )
-            for chunk in relevant_chunks
-        ]
+        relevant_chunks = search_chunks(retriever, rag_question.question, k)
+        retrieved_sources = chunks_to_sources(relevant_chunks)
 
         search_results.append(MinimalSearchResults(
-            question_id=question_id,
-            question=question,
+            question_id=rag_question.question_id,
+            question=rag_question.question,
             retrieved_sources=retrieved_sources,
         ))
 
@@ -252,8 +257,14 @@ def search_dataset(
 
 def answer(query: str, k: int = 10):
     """Generate an answer using retrieved context."""
-    # TODO
-    pass
+    llm = LLM("qwen3:0.6b")
+    question = UnansweredQuestion(question=query)
+    retriever, chunks = load_index()
+    relevant = retriever.get_relevant_chunks(query, k)
+    srcs = chunks_to_sources(relevant)
+    result = llm.answer(question, relevant)
+    print(result.sources)
+    print(result.answer)
 
 
 def answer_dataset(
