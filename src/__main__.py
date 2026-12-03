@@ -193,6 +193,16 @@ def search(query: str, k: int = 5, index_path: str = "data/processed/index.pkl")
     )
     print(json.dumps(result.model_dump(), ensure_ascii=False, indent=2))
 
+    print("\nRetrieved chunk content:")
+    for number, chunk in enumerate(relevant_chunks, start=1):
+        print("\n" + "=" * 80)
+        print(
+            f"Source {number}: {chunk.file_path} "
+            f"[{chunk.start}:{chunk.end}]"
+        )
+        print("=" * 80)
+        print(chunk.content)
+
 
 def search_dataset(
     dataset_path: str,
