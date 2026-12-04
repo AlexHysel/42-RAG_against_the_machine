@@ -271,9 +271,7 @@ def answer(query: str, k: int = 10):
     question = UnansweredQuestion(question=query)
     retriever, chunks = load_index()
     relevant = retriever.get_relevant_chunks(query, k)
-    srcs = chunks_to_sources(relevant)
     result = llm.answer(question, relevant)
-    print(result.sources)
     print(result.answer)
 
 

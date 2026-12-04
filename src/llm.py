@@ -30,11 +30,11 @@ class LLM:
             {
                 "role": "system",
                 "content": (
-                    "State only facts explicitly present in Sources. "
-                    "Do not use general knowledge, prior knowledge, or model knowledge. "
-                    "If Sources do not explicitly answer the question, output exactly: "
-                    "The provided sources do not contain enough information." 
-                    "Include source file and character range for every factual claim."
+                    "1. Answer exactly the user's question in 1–3 sentences.\n"
+                    "2. Use only facts explicitly stated in Sources.\n"
+                    "3. Do not list classes or summarize the Sources.\n"
+                    "4. If the Sources do not explicitly answer the question, say only: "
+                    "'The provided sources do not contain enough information.'"
                 ),
             },
             {
@@ -48,8 +48,9 @@ class LLM:
             messages=messages,
             think=False,
             options={
-                "temperature": 0.4,
-                "top_p": 0.9,
+                "temperature": 0.2,
+                "num_ctx": 8192,
+                "top_p": 0.9
             },
         )
 
