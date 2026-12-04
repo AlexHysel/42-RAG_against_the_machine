@@ -48,9 +48,9 @@ class LLM:
             messages=messages,
             think=False,
             options={
-                "temperature": 0.2,
+                "temperature": 0.5,
                 "num_ctx": 8192,
-                "top_p": 0.9
+                "top_p": 0.8
             },
         )
 
