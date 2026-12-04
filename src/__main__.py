@@ -285,8 +285,8 @@ def answer_dataset(
 
 
 def evaluate(
-    student_search_results_path: str,
-    dataset_path: str,
+    student_search_results_path: str = 'data/output/search_results/UnansweredQuestions/dataset_docs_public.json',
+    dataset_path: str = 'data/datasets/AnsweredQuestions/dataset_docs_public.json',
 ):
     """Evaluate retrieval Recall using local ground-truth data."""
     student_file = Path(student_search_results_path)
