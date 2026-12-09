@@ -4,6 +4,7 @@ import fire
 import pickle
 import time
 import uuid
+import ollama
 
 from rank_bm25 import BM25Okapi
 from tqdm import tqdm
@@ -21,6 +22,8 @@ from .models import (
     MinimalSource,
     RagDataset,
     StudentSearchResults,
+    StudentSearchResultsAndAnswer,
+    MinimalAnswer
 )
 
 
@@ -268,8 +271,23 @@ def search_dataset(
 def answer(query: str, k: int = 10):
     """Generate an answer using retrieved context."""
     llm = LLM("qwen3:0.6b")
+
+    try:
+        available_models = {
+            model.model for model in ollama.list().models
+        }
+    except Exception as error:
+        print(f"Could not connect to Ollama: {error}")
+        print("Start Ollama and run: ollama pull qwen3:0.6b")
+        return
+
+    if "qwen3:0.6b" not in available_models:
+        print("Ollama model 'qwen3:0.6b' is not installed.")
+        print("Run: ollama pull qwen3:0.6b")
+        return
+
     question = UnansweredQuestion(question=query)
-    retriever, chunks = load_index()
+    retriever, _ = load_index()
     relevant = retriever.get_relevant_chunks(query, k)
     result = llm.answer(question, relevant)
     print(result.answer)
@@ -279,14 +297,111 @@ def answer_dataset(
     student_search_results_path: str,
     save_directory: str = "data/output/search_results_and_answer",
 ):
-    """Generate answers for a search results dataset."""
-    # TODO
-    pass
+    """Generate answers for a whole search-results dataset."""
+    student_file = Path(student_search_results_path)
+    output_directory = Path(save_directory)
+
+    if not student_file.is_file():
+        print(f"Student search-results file does not exist: {student_file}")
+        return
+
+    try:
+        with student_file.open("r", encoding="utf-8") as file:
+            search_results = StudentSearchResults.model_validate(json.load(file))
+    except (json.JSONDecodeError, OSError, ValueError) as error:
+        print(f"Could not read student search results: {error}")
+        return
+
+    llm = LLM("qwen3:0.6b")
+
+    try:
+        available_models = {
+            model.model for model in ollama.list().models
+        }
+    except Exception as error:
+        print(f"Could not connect to Ollama: {error}")
+        print("Start Ollama and run: ollama pull qwen3:0.6b")
+        return
+
+    if "qwen3:0.6b" not in available_models:
+        print("Ollama model 'qwen3:0.6b' is not installed.")
+        print("Run: ollama pull qwen3:0.6b")
+        return
+
+    file_cache: dict[Path, str] = {}
+    answer_results: list[MinimalAnswer] = []
+
+    for search_result in tqdm(
+        search_results.search_results,
+        desc="Generating answers",
+    ):
+        relevant_chunks: list[Chunk] = []
+
+        for source in search_result.retrieved_sources:
+            source_file = Path(source.file_path)
+
+            if not source_file.is_file():
+                print(f"Source file does not exist: {source_file}")
+                continue
+
+            try:
+                if source_file not in file_cache:
+                    file_cache[source_file] = source_file.read_text(
+                        encoding="utf-8",
+                        errors="replace",
+                    )
+
+                content = file_cache[source_file][
+                    source.first_character_index:
+                    source.last_character_index
+                ]
+                if content:
+                    relevant_chunks.append(Chunk.create(
+                        offset=source.first_character_index,
+                        content=content,
+                        file_path=source_file,
+                    ))
+            except (OSError, ValueError) as error:
+                print(f"Could not read source {source_file}: {error}")
+
+        question = UnansweredQuestion(
+            question_id=search_result.question_id,
+            question=search_result.question,
+        )
+        try:
+            answered = llm.answer(question, relevant_chunks)
+        except Exception as error:
+            print(f"Could not generate answer for {search_result.question_id}: {error}")
+            return
+
+        answer_results.append(MinimalAnswer(
+            question_id=search_result.question_id,
+            question=search_result.question,
+            retrieved_sources=search_result.retrieved_sources,
+            answer=answered.answer,
+        ))
+
+    result = StudentSearchResultsAndAnswer(
+        search_results=answer_results,
+        k=search_results.k,
+    )
+
+    output_directory.mkdir(parents=True, exist_ok=True)
+    output_file = output_directory / student_file.name
+
+    try:
+        with output_file.open("w", encoding="utf-8") as file:
+            json.dump(result.model_dump(), file, ensure_ascii=False, indent=2)
+    except OSError as error:
+        print(f"Could not save answers: {error}")
+        return
+
+    print(f"Saved student_search_results_and_answer to {output_file}")
 
 
 def evaluate(
-    student_search_results_path: str = 'data/output/search_results/UnansweredQuestions/dataset_docs_public.json',
-    dataset_path: str = 'data/datasets/AnsweredQuestions/dataset_docs_public.json',
+    student_search_results_path: str,
+    dataset_path: str,
 ):
     """Evaluate retrieval Recall using local ground-truth data."""
     student_file = Path(student_search_results_path)
