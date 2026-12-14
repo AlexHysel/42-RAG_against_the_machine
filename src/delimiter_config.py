@@ -1,10 +1,12 @@
 import re
 import json
-from pydantic import BaseModel, PrivateAttr
+from pydantic import PrivateAttr
 from pathlib import Path
 
+from .validation import StrictModel
 
-class DelimiterConfig(BaseModel):
+
+class DelimiterConfig(StrictModel):
     _delimiters: dict[re.Pattern[str], tuple[re.Pattern, ...]] = PrivateAttr()
 
     def __init__(self, delimiters: dict[str, tuple[str]]):

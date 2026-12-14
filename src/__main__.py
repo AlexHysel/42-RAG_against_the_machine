@@ -4,17 +4,16 @@ import fire
 import pickle
 import time
 import uuid
-from typing import Annotated
 from pydantic import (
     DirectoryPath,
-    Field,
     FilePath,
-    StringConstraints,
     ValidationError,
     validate_call,
 )
 from rank_bm25 import BM25Okapi
 from tqdm import tqdm
+
+from .validation import PositiveInt, NonEmptyStr, NonNegativeInt
 from .llm import LLM
 from .chunker import Chunker
 from .chunk import Chunk
@@ -30,13 +29,6 @@ from .models import (
     StudentSearchResultsAndAnswer,
     MinimalAnswer
 )
-
-PositiveInt = Annotated[int, Field(gt=0)]
-NonNegativeInt = Annotated[int, Field(ge=0)]
-NonEmptyStr = Annotated[
-    str,
-    StringConstraints(min_length=1, strip_whitespace=True)
-]
 
 
 @validate_call

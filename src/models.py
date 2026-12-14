@@ -1,14 +1,7 @@
 import uuid
+from pydantic import Field
 
-from pydantic import BaseModel, Field, ConfigDict
-
-
-class StrictModel(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-        frozen=True,
-        str_strip_whitespace=True
-    )
+from .validation import StrictModel
 
 
 class MinimalSource(StrictModel):
