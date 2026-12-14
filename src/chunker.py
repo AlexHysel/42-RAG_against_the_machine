@@ -3,12 +3,13 @@ import re
 from pathlib import Path
 
 from .delimiter_config import delimiter_config
+from .config import config
 from .chunk import Chunk
 
 
 class Chunker(BaseModel):
-    chunk_size: int = 2000
-    overlap_size: int = 200
+    chunk_size: int = config.default_chunk_size
+    overlap_size: int = config.default_overlap_size
 
     def ChunkFile(self, file_path: Path) -> list[Chunk]:
         """Chunk content of the file."""
