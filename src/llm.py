@@ -8,14 +8,10 @@ from .models import AnsweredQuestion, MinimalSource, UnansweredQuestion
 class LLM:
     """Generate grounded answers using a local Ollama model."""
 
-    def __init__(
-        self,
-        model_path: str | None = None,
-    ):
-        self._model_path = model_path or config.model_name
+    def __init__(self):
         self._system_msg = {
             "role": "system",
-            "content": config.get_system_message(),
+            "content": config.model_system_message,
         }
 
         try:
@@ -28,10 +24,10 @@ class LLM:
                 "Start Ollama and run: ollama pull qwen3:0.6b"
             ) from error
 
-        if self._model_path not in available_models:
+        if config.model_name not in available_models:
             raise RuntimeError(
-                f"Ollama model '{self._model_path}' is not installed. "
-                f"Run: ollama pull {self._model_path}"
+                f"Ollama model '{config.model_name}' is not installed. "
+                f"Run: ollama pull {config.model_name}"
             )
 
     def answer(
@@ -55,7 +51,7 @@ class LLM:
         messages = [self._system_msg, user_msg]
 
         response = ollama.chat(
-            model=self._model_path,
+            model=config.model_name,
             messages=messages,
             think=False,
             options={

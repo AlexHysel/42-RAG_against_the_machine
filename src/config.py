@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-
+from functools import lru_cache
 from pydantic import Field
 
 from .validation import StrictModel
@@ -23,12 +23,16 @@ class Config(StrictModel):
     @classmethod
     def from_file(cls, file_path: Path) -> "Config":
         """Load configuration from a JSON file."""
+
         with file_path.open("r", encoding="utf-8") as file:
             data = json.load(file)
         return cls.model_validate(data)
 
-    def get_system_message(self) -> str:
+    @property
+    @lru_cache
+    def model_system_message(self):
         """Build the Ollama system message."""
+
         return "\n".join(self.model_system_message)
 
 
