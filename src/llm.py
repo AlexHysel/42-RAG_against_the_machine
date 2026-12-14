@@ -11,7 +11,7 @@ class LLM:
     def __init__(self):
         self._system_msg = {
             "role": "system",
-            "content": config.model_system_message,
+            "content": config.system_message,
         }
 
         try:

@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-from functools import lru_cache
 from pydantic import Field
 
 from .validation import StrictModel
@@ -29,8 +28,7 @@ class Config(StrictModel):
         return cls.model_validate(data)
 
     @property
-    @lru_cache
-    def model_system_message(self):
+    def system_message(self) -> str:
         """Build the Ollama system message."""
 
         return "\n".join(self.model_system_message)
