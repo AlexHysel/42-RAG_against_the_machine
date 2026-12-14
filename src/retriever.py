@@ -9,7 +9,7 @@ class Retriever:
         self._chunks = chunks
 
     def get_relevant_chunks(self, query: str, top_k: int = 5) -> list[Chunk]:
-        """Returns the top_k most relevant chunks for the query."""
+        '''Returns the top_k most relevant chunks for the query.'''
 
         if (top_k <= 0 or not query.strip()): return []
 

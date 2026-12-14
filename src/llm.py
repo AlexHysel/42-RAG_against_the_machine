@@ -6,12 +6,12 @@ from .models import AnsweredQuestion, MinimalSource, UnansweredQuestion
 
 
 class LLM:
-    """Generate grounded answers using a local Ollama model."""
+    '''Generate grounded answers using a local Ollama model.'''
 
     def __init__(self):
         self._system_msg = {
-            "role": "system",
-            "content": config.system_message,
+            'role': 'system',
+            'content': config.system_message,
         }
 
         try:
@@ -20,14 +20,14 @@ class LLM:
             }
         except Exception as error:
             raise RuntimeError(
-                "Could not connect to Ollama. "
-                "Start Ollama and run: ollama pull qwen3:0.6b"
+                'Could not connect to Ollama. '
+                'Start Ollama and run: ollama pull qwen3:0.6b'
             ) from error
 
         if config.model_name not in available_models:
             raise RuntimeError(
-                f"Ollama model '{config.model_name}' is not installed. "
-                f"Run: ollama pull {config.model_name}"
+                f'Ollama model \'{config.model_name}\' is not installed. '
+                f'Run: ollama pull {config.model_name}'
             )
 
     def answer(
@@ -35,17 +35,17 @@ class LLM:
         question: UnansweredQuestion,
         chunks: list[Chunk],
     ) -> AnsweredQuestion:
-        """Generate an answer from the retrieved chunks."""
-        context = "\n\n".join(
-            f"Source: {chunk.file_path}\n"
-            f"Characters: {chunk.start}-{chunk.end}\n"
-            f"Content:\n{chunk.content}"
+        '''Generate an answer from the retrieved chunks.'''
+        context = '\n\n'.join(
+            f'Source: {chunk.file_path}\n'
+            f'Characters: {chunk.start}-{chunk.end}\n'
+            f'Content:\n{chunk.content}'
             for chunk in chunks
         )
 
         user_msg = {
-            "role": "user",
-            "content": f"Question: {question.question}\n\nSources:\n{context}",
+            'role': 'user',
+            'content': f'Question: {question.question}\n\nSources:\n{context}',
         }
 
         messages = [self._system_msg, user_msg]
@@ -55,10 +55,10 @@ class LLM:
             messages=messages,
             think=False,
             options={
-                "temperature": config.temperature,
-                "num_ctx": config.num_ctx,
-                "top_p": config.top_p,
-                "num_predict": config.num_predict,
+                'temperature': config.temperature,
+                'num_ctx': config.num_ctx,
+                'top_p': config.top_p,
+                'num_predict': config.num_predict,
             },
         )
 

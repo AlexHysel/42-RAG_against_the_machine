@@ -9,7 +9,7 @@ class StrictModel(BaseModel):
     '''
 
     model_config = ConfigDict(
-        extra="forbid",
+        extra='forbid',
         frozen=True,
         str_strip_whitespace=True
     )

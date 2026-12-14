@@ -17,19 +17,19 @@ class Chunker(BaseModel):
     chunk_size: int = Field(default=config.default_chunk_size, ge=1)
     overlap_size: int = Field(default=config.default_overlap_size, ge=0)
 
-    @model_validator(mode="after")
-    def validate_overlap(self) -> "Chunker":
-        """Ensure overlap is not larger than chunk size."""
+    @model_validator(mode='after')
+    def validate_overlap(self) -> 'Chunker':
+        '''Ensure overlap is not larger than chunk size.'''
         if self.overlap_size > self.chunk_size:
-            raise ValueError("overlap_size must be <= chunk_size")
+            raise ValueError('overlap_size must be <= chunk_size')
         return self
 
     @validate_call
     def ChunkFile(self, file_path: Path) -> list[Chunk]:
-        """Chunk content of the file."""
+        '''Chunk content of the file.'''
 
         delimiters = delimiter_config.get_delimiters_for(file_path)
-        with open(file_path, "r", encoding="utf-8") as file:
+        with open(file_path, 'r', encoding='utf-8') as file:
             content = file.read()
         chunks = self.Chunk(content, delimiters)
         for chunk in chunks: chunk.file_path = file_path
@@ -42,7 +42,7 @@ class Chunker(BaseModel):
               delimiters: tuple[re.Pattern[str], ...],
               offset: NonNegativeInt = 0,
               ) -> list[Chunk]:
-        """Chunk text."""
+        '''Chunk text.'''
 
         if not text: return []
 
@@ -62,10 +62,10 @@ class Chunker(BaseModel):
 
     @validate_call
     def _splitBySize(self, text: str) -> list[tuple[str, int]]:
-        """
+        '''
         Splits text based on size.
         Used when splitting by delimiters was not enough.
-        """
+        '''
         parts = []
         start = 0
 
@@ -73,7 +73,7 @@ class Chunker(BaseModel):
             end = min(start + self.chunk_size, len(text))
 
             if end < len(text):
-                split_at = text.rfind(" ", start, end)
+                split_at = text.rfind(' ', start, end)
 
                 if split_at > start:
                     end = split_at + 1
@@ -93,10 +93,10 @@ class Chunker(BaseModel):
         text: str,
         delimiter: re.Pattern[str],
     ) -> list[tuple[str, int]]:
-        """
+        '''
         Returns a list of tuples with text and offset.
         Parts overlap with the previous ones.
-        """
+        '''
 
         indices = [m.start() for m in re.finditer(delimiter, text)]
         indices = [0] + indices + [len(text)]

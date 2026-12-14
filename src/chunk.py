@@ -12,11 +12,11 @@ class Chunk(BaseModel):
             content: str,
             file_path: None | FilePath = None
             ) -> 'Chunk':
-        """Creates a Chunk instance."""
+        '''Creates a Chunk instance.'''
 
         return Chunk(start=offset, end=len(content)+offset, content=content, file_path=file_path)
 
-    @model_validator(mode="after")
+    @model_validator(mode='after')
     def check_start_and_end(self) -> 'Chunk':
         if self.end < self.start:
             raise ValueError('end must be greater than or equal to start')

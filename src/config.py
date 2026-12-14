@@ -6,7 +6,7 @@ from .validation import StrictModel
 
 
 class Config(StrictModel):
-    """Application configuration loaded from config.json."""
+    '''Application configuration loaded from config.json.'''
 
     model_name: str = Field(min_length=1)
     model_system_message: list[str] = Field(min_length=1)
@@ -20,18 +20,18 @@ class Config(StrictModel):
     default_overlap_size: int = Field(default=200, ge=0)
 
     @classmethod
-    def from_file(cls, file_path: Path) -> "Config":
-        """Load configuration from a JSON file."""
+    def from_file(cls, file_path: Path) -> 'Config':
+        '''Load configuration from a JSON file.'''
 
-        with file_path.open("r", encoding="utf-8") as file:
+        with file_path.open('r', encoding='utf-8') as file:
             data = json.load(file)
         return cls.model_validate(data)
 
     @property
     def system_message(self) -> str:
-        """Build the Ollama system message."""
+        '''Build the Ollama system message.'''
 
-        return "\n".join(self.model_system_message)
+        return '\n'.join(self.model_system_message)
 
 
-config = Config.from_file(Path(__file__).with_name("config.json"))
+config = Config.from_file(Path(__file__).with_name('config.json'))
