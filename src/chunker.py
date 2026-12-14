@@ -1,16 +1,30 @@
-from pydantic import BaseModel, Field
+from pydantic import (
+    BaseModel,
+    Field,
+    model_validator,
+    validate_call,
+)
 import re
 from pathlib import Path
 
 from .delimiter_config import delimiter_config
 from .config import config
 from .chunk import Chunk
+from .validation import NonNegativeInt
 
 
 class Chunker(BaseModel):
-    chunk_size: int = config.default_chunk_size
-    overlap_size: int = config.default_overlap_size
+    chunk_size: int = Field(default=config.default_chunk_size, ge=1)
+    overlap_size: int = Field(default=config.default_overlap_size, ge=0)
 
+    @model_validator(mode="after")
+    def validate_overlap(self) -> "Chunker":
+        """Ensure overlap is not larger than chunk size."""
+        if self.overlap_size > self.chunk_size:
+            raise ValueError("overlap_size must be <= chunk_size")
+        return self
+
+    @validate_call
     def ChunkFile(self, file_path: Path) -> list[Chunk]:
         """Chunk content of the file."""
 
@@ -21,10 +35,12 @@ class Chunker(BaseModel):
         for chunk in chunks: chunk.file_path = file_path
         return chunks
 
-    def Chunk(self,
+    @validate_call
+    def Chunk(
+              self,
               text: str,
-              delimiters: tuple[re.Pattern, ...],
-              offset: int = 0,
+              delimiters: tuple[re.Pattern[str], ...],
+              offset: NonNegativeInt = 0,
               ) -> list[Chunk]:
         """Chunk text."""
 
@@ -44,6 +60,7 @@ class Chunker(BaseModel):
             chunks.extend(self.Chunk(part, delimiters[1:], offset + part_offset))
         return chunks
 
+    @validate_call
     def _splitBySize(self, text: str) -> list[tuple[str, int]]:
         """
         Splits text based on size.
@@ -70,10 +87,12 @@ class Chunker(BaseModel):
 
         return parts
 
-    def _splitWithOverlap(self,
-                          text: str,
-                          delimiter: str
-                          ) -> list[tuple[str, int]]:
+    @validate_call
+    def _splitWithOverlap(
+        self,
+        text: str,
+        delimiter: re.Pattern[str],
+    ) -> list[tuple[str, int]]:
         """
         Returns a list of tuples with text and offset.
         Parts overlap with the previous ones.
