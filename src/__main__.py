@@ -29,6 +29,7 @@ from .models import (
     StudentSearchResultsAndAnswer,
     MinimalAnswer
 )
+from .config import config
 
 
 @validate_call
@@ -76,7 +77,7 @@ def chunks_to_sources(chunks: list[Chunk]) -> list[MinimalSource]:
 
 @validate_call
 def index(
-    max_chunk_size: PositiveInt = 2000,
+    max_chunk_size: PositiveInt = config.default_chunk_size,
     dataset_path: DirectoryPath = 'data/raw',
     save_directory: NonEmptyStr = 'data/processed',
 ):
@@ -90,7 +91,7 @@ def index(
 
     # === CHUNKING ===
 
-    overlap_size = min(200, max_chunk_size // 10)
+    overlap_size = min(config.default_overlap_size, max_chunk_size // 10)
     chunker = Chunker(
         chunk_size=max_chunk_size,
         overlap_size=overlap_size,
@@ -225,7 +226,7 @@ def search_dataset(
 def answer(query: NonEmptyStr, k: PositiveInt = 10):
     '''Generate an answer using retrieved context.'''
 
-    llm = LLM('qwen3:0.6b')
+    llm = LLM()
     question = UnansweredQuestion(question=query)
     retriever = load_index()
     relevant = retriever.get_relevant_chunks(query, k)
@@ -246,7 +247,7 @@ def answer_dataset(
     with student_file.open('r', encoding='utf-8') as file:
         search_results = StudentSearchResults.model_validate(json.load(file))
 
-    llm = LLM('qwen3:0.6b')
+    llm = LLM()
 
     file_cache: dict[Path, str] = {}
     answer_results: list[MinimalAnswer] = []

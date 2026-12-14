@@ -1,6 +1,7 @@
 import ollama
 
 from .chunk import Chunk
+from .config import config
 from .models import AnsweredQuestion, MinimalSource, UnansweredQuestion
 
 
@@ -9,18 +10,12 @@ class LLM:
 
     def __init__(
         self,
-        model_path: str = "qwen3:0.6b",
+        model_path: str | None = None,
     ):
-        self._model_path = model_path
+        self._model_path = model_path or config.model_name
         self._system_msg = {
             "role": "system",
-            "content": (
-                "1. Answer exactly the user's question in 1–3 sentences.\n"
-                "2. Use only facts explicitly stated in Sources.\n"
-                "3. Do not list classes or summarize the Sources.\n"
-                "4. If the Sources do not explicitly answer the question, say only: "
-                "'The provided sources do not contain enough information.'"
-            )
+            "content": config.get_system_message(),
         }
 
         try:
@@ -33,10 +28,10 @@ class LLM:
                 "Start Ollama and run: ollama pull qwen3:0.6b"
             ) from error
 
-        if model_path not in available_models:
+        if self._model_path not in available_models:
             raise RuntimeError(
-                f"Ollama model '{model_path}' is not installed. "
-                f"Run: ollama pull {model_path}"
+                f"Ollama model '{self._model_path}' is not installed. "
+                f"Run: ollama pull {self._model_path}"
             )
 
     def answer(
@@ -64,9 +59,10 @@ class LLM:
             messages=messages,
             think=False,
             options={
-                "temperature": 0.5,
-                "num_ctx": 8192,
-                "top_p": 0.8
+                "temperature": config.temperature,
+                "num_ctx": config.num_ctx,
+                "top_p": config.top_p,
+                "num_predict": config.num_predict,
             },
         )
 
