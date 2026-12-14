@@ -1,20 +1,19 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import re
 from pathlib import Path
 
-from .delimiter_config import DelimiterConfig
+from .delimiter_config import delimiter_config
 from .chunk import Chunk
 
 
 class Chunker(BaseModel):
-    delimiter_config: DelimiterConfig
     chunk_size: int = 2000
     overlap_size: int = 200
 
     def ChunkFile(self, file_path: Path) -> list[Chunk]:
         """Chunk content of the file."""
 
-        delimiters = self.delimiter_config.get_delimiters_for(file_path)
+        delimiters = delimiter_config.get_delimiters_for(file_path)
         with open(file_path, "r", encoding="utf-8") as file:
             content = file.read()
         chunks = self.Chunk(content, delimiters)

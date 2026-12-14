@@ -17,7 +17,7 @@ class DelimiterConfig(BaseModel):
         """Create DelimiterConfig from config json file."""
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)
-        return DelimiterConfig(data)
+        return cls(data)
 
     def get_delimiters_for(self, file_path: Path) -> tuple[re.Pattern, ...] | None:
         """Returns a set of delimiters for file_name."""
@@ -31,3 +31,6 @@ class DelimiterConfig(BaseModel):
         """Returns true if supports such files. Otherwise false."""
 
         return any(d.match(file_path.name) for d in self._delimiters)
+
+
+delimiter_config = DelimiterConfig.from_file(Path(__file__).with_name("delimiters.json"))

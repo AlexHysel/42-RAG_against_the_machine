@@ -18,7 +18,7 @@ from tqdm import tqdm
 from .llm import LLM
 from .chunker import Chunker
 from .chunk import Chunk
-from .delimiter_config import DelimiterConfig
+from .delimiter_config import delimiter_config
 from .tokenizer import Tokenizer
 from .retriever import Retriever
 from .models import (
@@ -42,9 +42,8 @@ NonEmptyStr = Annotated[
 @validate_call
 def get_all_files(
     directory: DirectoryPath,
-    delimiter_config: DelimiterConfig
 ) -> list[Path]:
-    '''Recursively find all files in a directory.'''
+    '''Recursively find all supported files in a directory.'''
 
     return [
         path
@@ -94,16 +93,13 @@ def index(
     source_directory = Path(dataset_path)
     output_directory = Path(save_directory)
 
-    delimiter_config = DelimiterConfig.from_file('src/delimiters.json')
-
-    files = get_all_files(source_directory, delimiter_config)
+    files = get_all_files(source_directory)
     print(f'Found {len(files)} matching files')
 
     # === CHUNKING ===
 
     overlap_size = min(200, max_chunk_size // 10)
     chunker = Chunker(
-        delimiter_config=delimiter_config,
         chunk_size=max_chunk_size,
         overlap_size=overlap_size,
     )
