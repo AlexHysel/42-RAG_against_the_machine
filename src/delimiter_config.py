@@ -12,7 +12,6 @@ class DelimiterConfig(StrictModel):
     def __init__(self, delimiters: dict[str, tuple[str]]):
         super().__init__()
         self._delimiters = {re.compile(k): tuple(v) for k, v in delimiters.items()}
-        print(f'DelimiterConfig created with {len(self._delimiters)} patterns')
 
     @classmethod
     def from_file(cls, file_path: Path) -> 'DelimiterConfig':
