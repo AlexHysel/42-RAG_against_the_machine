@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from pydantic import Field
+from typing import cast
 
 from .validation import StrictModel
 
@@ -25,7 +26,7 @@ class Config(StrictModel):
 
         with file_path.open('r', encoding='utf-8') as file:
             data = json.load(file)
-        return cls.model_validate(data)
+        return cast(Config, cls.model_validate(data))
 
     @property
     def system_message(self) -> str:

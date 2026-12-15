@@ -103,7 +103,7 @@ class Chunker(BaseModel):
         indices = [m.start() for m in re.finditer(delimiter, text)]
         indices = [0] + indices + [len(text)]
 
-        parts = []
+        parts: list[tuple[str, int]] = []
         for i in range(len(indices) - 1):
             start = indices[i]
             end = indices[i + 1]

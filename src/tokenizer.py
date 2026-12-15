@@ -9,7 +9,7 @@ _WORD_PATTERN = re.compile(r'\b\w+\b')
 
 
 class Tokenizer:
-    def __init__(self):
+    def __init__(self) -> None:
         self._stemmer = PorterStemmer()
 
     def tokenize(self, text: str) -> list[str]:

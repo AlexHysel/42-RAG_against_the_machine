@@ -8,7 +8,7 @@ from .models import AnsweredQuestion, MinimalSource, UnansweredQuestion
 class LLM:
     '''Generate grounded answers using a local Ollama model.'''
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._system_msg = {
             'role': 'system',
             'content': config.system_message,
@@ -62,7 +62,7 @@ class LLM:
             },
         )
 
-        answer = response.message.content.strip()
+        answer = (response.message.content or '').strip()
         sources = [
             MinimalSource(
                 file_path=str(chunk.file_path),

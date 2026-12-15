@@ -47,7 +47,7 @@ def get_all_files(
 
 @validate_call
 def load_index(
-    index_path: FilePath = 'data/processed/index.pkl',
+    index_path: FilePath = Path('data/processed/index.pkl'),
 ) -> Retriever:
     '''Load a saved BM25 index and create a retriever.'''
 
@@ -78,9 +78,9 @@ def chunks_to_sources(chunks: list[Chunk]) -> list[MinimalSource]:
 @validate_call
 def index(
     max_chunk_size: PositiveInt = config.default_chunk_size,
-    dataset_path: DirectoryPath = 'data/raw',
+    dataset_path: DirectoryPath = Path('data/raw'),
     save_directory: NonEmptyStr = 'data/processed',
-):
+) -> None:
     '''Build and save the BM25 index.'''
 
     source_directory = Path(dataset_path)
@@ -158,8 +158,8 @@ def index(
 def search(
     query: NonEmptyStr,
     k: NonNegativeInt = 5,
-    index_path: FilePath = 'data/processed/index.pkl',
-):
+    index_path: FilePath = Path('data/processed/index.pkl'),
+) -> None:
     '''Search for the most relevant chunks and print their source locations.'''
 
     retriever = load_index(index_path)
@@ -189,8 +189,8 @@ def search_dataset(
     dataset_path: FilePath,
     k: NonNegativeInt = 10,
     save_directory: NonEmptyStr = 'data/output/search_results',
-    index_path: FilePath = 'data/processed/index.pkl',
-):
+    index_path: FilePath = Path('data/processed/index.pkl'),
+) -> None:
     '''Search every question in a RAG dataset and save the sources.'''
 
     dataset_file = Path(dataset_path)
@@ -224,7 +224,7 @@ def search_dataset(
 
 
 @validate_call
-def answer(query: NonEmptyStr, k: PositiveInt = 10):
+def answer(query: NonEmptyStr, k: PositiveInt = 10) -> None:
     '''Generate an answer using retrieved context.'''
 
     llm = LLM()
@@ -239,7 +239,7 @@ def answer(query: NonEmptyStr, k: PositiveInt = 10):
 def answer_dataset(
     student_search_results_path: FilePath,
     save_directory: NonEmptyStr = 'data/output/search_results_and_answer',
-):
+) -> None:
     '''Generate answers for a whole search-results dataset.'''
 
     student_file = Path(student_search_results_path)
@@ -315,7 +315,7 @@ def answer_dataset(
 def evaluate(
     student_search_results_path: FilePath,
     dataset_path: FilePath,
-):
+) -> dict[int, float]:
     '''Evaluate retrieval Recall using local ground-truth data.'''
 
     student_file = Path(student_search_results_path)

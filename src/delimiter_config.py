@@ -2,6 +2,7 @@ import re
 import json
 from pydantic import PrivateAttr
 from pathlib import Path
+from collections.abc import Sequence
 
 from .validation import StrictModel
 
@@ -9,10 +10,11 @@ from .validation import StrictModel
 class DelimiterConfig(StrictModel):
     _delimiters: dict[re.Pattern[str], tuple[re.Pattern, ...]] = PrivateAttr()
 
-    def __init__(self, delimiters: dict[str, tuple[str]]):
+    def __init__(self, delimiters: dict[str, Sequence[str]]):
         super().__init__()
         self._delimiters = {
-            re.compile(k): tuple(v) for k, v in delimiters.items()
+            re.compile(pattern): tuple(re.compile(value) for value in values)
+            for pattern, values in delimiters.items()
         }
 
     @classmethod
