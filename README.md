@@ -52,7 +52,8 @@ uv run python -m src evaluate --student_search_results_path <results.json> --dat
 Common tasks are available through the Makefile:
 
 ```bash
-make run
+make run ARGS="index --max_chunk_size 2000"
+make run ARGS='search "How does vLLM work?" --k 5'
 make test
 make lint
 make clean
