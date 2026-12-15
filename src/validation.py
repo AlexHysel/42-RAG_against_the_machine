@@ -5,11 +5,10 @@ from typing import Annotated
 class StrictModel(BaseModel):
     '''
     Strict, immutable pydantic model.
-    Forbids adding new fields and strips the strings.
+    Strips the strings automatically.
     '''
 
     model_config = ConfigDict(
-        extra='forbid',
         frozen=True,
         str_strip_whitespace=True
     )
