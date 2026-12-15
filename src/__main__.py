@@ -79,7 +79,7 @@ def chunks_to_sources(chunks: list[Chunk]) -> list[MinimalSource]:
 def index(
     max_chunk_size: PositiveInt = config.default_chunk_size,
     dataset_path: DirectoryPath = Path('data/raw'),
-    save_directory: NonEmptyStr = 'data/processed',
+    save_directory: DirectoryPath = Path('data/processed'),
 ) -> None:
     '''Build and save the BM25 index.'''
 
