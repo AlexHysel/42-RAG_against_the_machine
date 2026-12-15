@@ -1,11 +1,11 @@
-from rank_bm25 import BM250kapi
+from rank_bm25 import BM25Okapi
 
 from .tokenizer import Tokenizer
 from .chunk import Chunk
 
 
 class Retriever:
-    def __init__(self, bm25: BM250kapi, chunks: list[Chunk]) -> None:
+    def __init__(self, bm25: BM25Okapi, chunks: list[Chunk]) -> None:
         self._tokenizer = Tokenizer()
         self._bm25 = bm25
         self._chunks = chunks
