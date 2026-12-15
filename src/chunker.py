@@ -32,7 +32,8 @@ class Chunker(BaseModel):
         with open(file_path, 'r', encoding='utf-8') as file:
             content = file.read()
         chunks = self.Chunk(content, delimiters)
-        for chunk in chunks: chunk.file_path = file_path
+        for chunk in chunks:
+            chunk.file_path = file_path
         return chunks
 
     @validate_call
@@ -44,11 +45,12 @@ class Chunker(BaseModel):
               ) -> list[Chunk]:
         '''Chunk text.'''
 
-        if not text: return []
+        if not text:
+            return []
 
         if len(text) <= self.chunk_size:
             return [Chunk.create(offset, text)]
-            
+
         parts = []
         if len(delimiters) > 0:
             parts = self._splitWithOverlap(text, delimiters[0])
@@ -56,8 +58,8 @@ class Chunker(BaseModel):
             parts = self._splitBySize(text)
 
         chunks = []
-        for part, part_offset in parts:
-            chunks.extend(self.Chunk(part, delimiters[1:], offset + part_offset))
+        for part, p_offset in parts:
+            chunks.extend(self.Chunk(part, delimiters[1:], offset + p_offset))
         return chunks
 
     @validate_call
@@ -107,12 +109,12 @@ class Chunker(BaseModel):
             end = indices[i + 1]
             chars_free = max(self.chunk_size - end + start, 0)
             overlap_start = max(0, start - min(self.overlap_size, chars_free))
-            part = text[start:end]
-            if part:
-                if not parts or len(parts[-1][0]) + len(part) > self.chunk_size:
+            p = text[start:end]
+            if p:
+                if not parts or len(parts[-1][0]) + len(p) > self.chunk_size:
                     overlap = text[overlap_start:start]
-                    parts.append((overlap + part, overlap_start))
+                    parts.append((overlap + p, overlap_start))
                 else:
-                    parts[-1] = (parts[-1][0] + part, parts[-1][1])
+                    parts[-1] = (parts[-1][0] + p, parts[-1][1])
 
         return parts

@@ -11,7 +11,9 @@ class DelimiterConfig(StrictModel):
 
     def __init__(self, delimiters: dict[str, tuple[str]]):
         super().__init__()
-        self._delimiters = {re.compile(k): tuple(v) for k, v in delimiters.items()}
+        self._delimiters = {
+            re.compile(k): tuple(v) for k, v in delimiters.items()
+        }
 
     @classmethod
     def from_file(cls, file_path: Path) -> 'DelimiterConfig':
@@ -20,7 +22,8 @@ class DelimiterConfig(StrictModel):
             data = json.load(file)
         return cls(data)
 
-    def get_delimiters_for(self, file_path: Path) -> tuple[re.Pattern, ...] | None:
+    def get_delimiters_for(self, file_path: Path
+                           ) -> tuple[re.Pattern, ...] | None:
         '''Returns a set of delimiters for file_name.'''
 
         for rgx, dels in self._delimiters.items():
@@ -34,4 +37,5 @@ class DelimiterConfig(StrictModel):
         return any(d.match(file_path.name) for d in self._delimiters)
 
 
-delimiter_config = DelimiterConfig.from_file(Path(__file__).with_name('delimiters.json'))
+delimiter_config = DelimiterConfig.from_file(Path(__file__)
+                                             .with_name('delimiters.json'))

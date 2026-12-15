@@ -8,13 +8,17 @@ class Chunk(BaseModel):
     file_path: FilePath | None = None
 
     @classmethod
-    def create(cls, offset: int,
-            content: str,
-            file_path: None | FilePath = None
-            ) -> 'Chunk':
+    def create(cls,
+               offset: int,
+               content: str,
+               file_path: None | FilePath = None
+               ) -> 'Chunk':
         '''Creates a Chunk instance.'''
 
-        return Chunk(start=offset, end=len(content)+offset, content=content, file_path=file_path)
+        return Chunk(start=offset,
+                     end=len(content)+offset,
+                     content=content,
+                     file_path=file_path)
 
     @model_validator(mode='after')
     def check_start_and_end(self) -> 'Chunk':

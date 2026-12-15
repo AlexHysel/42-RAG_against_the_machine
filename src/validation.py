@@ -4,7 +4,7 @@ from typing import Annotated
 
 class StrictModel(BaseModel):
     '''
-    Strict, immutable pydantic model. 
+    Strict, immutable pydantic model.
     Forbids adding new fields and strips the strings.
     '''
 
@@ -13,6 +13,7 @@ class StrictModel(BaseModel):
         frozen=True,
         str_strip_whitespace=True
     )
+
 
 PositiveInt = Annotated[int, Field(gt=0)]
 NonNegativeInt = Annotated[int, Field(ge=0)]

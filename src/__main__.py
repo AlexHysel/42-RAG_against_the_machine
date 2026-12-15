@@ -106,14 +106,15 @@ def index(
 
     end = time.perf_counter()
     lengths = [len(chunk.content) for chunk in chunks]
-    print(f'Chunking finished with {len(chunks)} Chunks. ({end - start:.4f} sec.)')
+    t = end - start
+    print(f'Chunking finished with {len(chunks)} Chunks. ({t:.4f} sec.)')
     print(f'Average chunk length: {sum(lengths) / len(lengths):.2f}')
     print(f'Min chunk length: {min(lengths)}')
     print(f'Max chunk length: {max(lengths)}')
 
     # === TOKENIZATION ===
 
-    start = time.perf_counter()    
+    start = time.perf_counter()
     print('\nTOKENIZATION...')
 
     tokenizer = Tokenizer()
@@ -127,7 +128,7 @@ def index(
 
     # === BM50 ===
 
-    start = time.perf_counter()    
+    start = time.perf_counter()
     print('\nBM25 STATISTICS...')
 
     statistics = BM25Okapi(chunksTokens)
@@ -136,8 +137,8 @@ def index(
     print(f'BM25 statistics calculated. ({end - start:.4f} sec.)')
 
     # === SAVING ===
-    
-    start = time.perf_counter()    
+
+    start = time.perf_counter()
     print('\nSAVING INDEX FILE...')
 
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -232,7 +233,7 @@ def answer(query: NonEmptyStr, k: PositiveInt = 10):
     relevant = retriever.get_relevant_chunks(query, k)
     result = llm.answer(question, relevant)
     print(result.answer)
-    
+
 
 @validate_call
 def answer_dataset(
@@ -262,7 +263,9 @@ def answer_dataset(
             source_file = Path(source.file_path)
 
             if not source_file.is_file():
-                raise FileNotFoundError(f'Source file does not exist: {source_file}')
+                raise FileNotFoundError(
+                    f'Source file does not exist: {source_file}'
+                )
 
             if source_file not in file_cache:
                 file_cache[source_file] = source_file.read_text(
@@ -413,7 +416,7 @@ if __name__ == '__main__':
 
     except OSError as error:
         print(f'File system error: {error}')
-    
+
     except (pickle.UnpicklingError, RuntimeError, ValueError) as error:
         print(error)
 

@@ -11,7 +11,8 @@ class Retriever:
     def get_relevant_chunks(self, query: str, top_k: int = 5) -> list[Chunk]:
         '''Returns the top_k most relevant chunks for the query.'''
 
-        if (top_k <= 0 or not query.strip()): return []
+        if (top_k <= 0 or not query.strip()):
+            return []
 
         tokenized_query = self._tokenizer.tokenize(query)
         scores = self._bm25.get_scores(tokenized_query)
