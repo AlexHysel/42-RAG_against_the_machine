@@ -22,3 +22,8 @@ dev = [
     "flake8>=7.5.0",
     "mypy>=2.4.1",
 ]
+
+[tool.mypy]
+exclude = [
+    "^src/tests/",
+]
