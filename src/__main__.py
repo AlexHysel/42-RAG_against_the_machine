@@ -87,6 +87,10 @@ def index(
     output_directory = Path(save_directory)
 
     files = get_all_files(source_directory)
+    if (len(files) == 0):
+        print('No matching finds were found. Check delimiters.json '
+              'and ensure that the diractory is not empty')
+        return
     print(f'Found {len(files)} matching files')
 
     # === CHUNKING ===
