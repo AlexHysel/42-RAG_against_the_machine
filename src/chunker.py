@@ -59,7 +59,7 @@ class Chunker(BaseModel):
         if len(delimiters) > 0:
             parts = self._splitWithOverlap(text, delimiters[0])
         else:
-            parts = self._splitBySize(text)
+            parts = self._splitBySize(text, header)
 
         chunks = []
         for part, p_offset in parts:
@@ -68,7 +68,7 @@ class Chunker(BaseModel):
         return chunks
 
     @validate_call
-    def _splitBySize(self, text: str) -> list[tuple[str, int]]:
+    def _splitBySize(self, text: str, header: str) -> list[tuple[str, int]]:
         '''
         Splits text based on size.
         Used when splitting by delimiters was not enough.
@@ -77,7 +77,7 @@ class Chunker(BaseModel):
         start = 0
 
         while start < len(text):
-            end = min(start + self.chunk_size, len(text))
+            end = min(start + self.chunk_size - len(header), len(text))
 
             if end < len(text):
                 split_at = text.rfind(' ', start, end)
