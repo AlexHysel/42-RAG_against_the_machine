@@ -31,7 +31,7 @@ class Chunker(BaseModel):
         delimiters = delimiter_config.get_delimiters_for(file_path)
         with open(file_path, 'r', encoding='utf-8') as file:
             content = file.read()
-        chunks = self.Chunk(content, delimiters)
+        chunks = self.Chunk(content, delimiters, str(file_path))
         for chunk in chunks:
             chunk.file_path = file_path
         return chunks
@@ -41,6 +41,7 @@ class Chunker(BaseModel):
               self,
               text: str,
               delimiters: tuple[re.Pattern[str], ...],
+              header: str = '',
               offset: NonNegativeInt = 0,
               ) -> list[Chunk]:
         '''Chunk text.'''
@@ -48,8 +49,11 @@ class Chunker(BaseModel):
         if not text:
             return []
 
-        if len(text) <= self.chunk_size:
-            return [Chunk.create(offset, text)]
+        if (header[-1] != '\n'):
+            header += '\n'
+
+        if len(text) <= self.chunk_size - len(header):
+            return [Chunk.create(offset, header + text)]
 
         parts = []
         if len(delimiters) > 0:
@@ -59,7 +63,8 @@ class Chunker(BaseModel):
 
         chunks = []
         for part, p_offset in parts:
-            chunks.extend(self.Chunk(part, delimiters[1:], offset + p_offset))
+            chunks.extend(self.Chunk(
+                part, delimiters[1:], header, offset + p_offset))
         return chunks
 
     @validate_call
