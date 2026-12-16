@@ -91,10 +91,9 @@ def index(
 
     # === CHUNKING ===
 
-    overlap_size = min(config.default_overlap_size, max_chunk_size // 10)
     chunker = Chunker(
         chunk_size=max_chunk_size,
-        overlap_size=overlap_size,
+        overlap_size=config.default_overlap_size,
     )
 
     start = time.perf_counter()
